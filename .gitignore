@@ -1,0 +1,7 @@
+# Licensed Compustat/WRDS data: never commit
+raw/
+*.pkl
+*.csv
+*.xlsx
+__pycache__/
+.DS_Store
