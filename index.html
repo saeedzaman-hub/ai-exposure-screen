@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Exposure Screen</title>
+<meta name="claude:search" content="An AI exposure screen for stock portfolios. Paste holdings and weights to see which positions trade like AI stocks, including utilities and industrials that standard sector labels miss, and how they did on past AI sell-off days. Includes a full S&P 500 ranking and the evidence that the score works.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a risk desk's tool, plain and exact; IDEA: a screening printout a PM marks up
+   PICTURE: the live portfolio result, large; COLOUR+TYPE: black on white, one orange for High AI exposure, blue for AI-labelled; Space Grotesk + Inter
+   LAYOUT: tool first, then the ranking, then the proof, then the method */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#000,#f4f4f4);--line:light-dark(#d8d8d8,#3a3a3a);--soft:light-dark(#f4f4f2,#1c1c1c);
+--hi:#e0581b;--md:#f4a06c;--lo:#fcd9c2;--ai:#257de0;--mk:light-dark(#6b6b6b,#9a9a9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}h3{font-size:20px;margin:0 0 6px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:6px}
+button{min-height:44px;padding:0 14px;cursor:pointer;font-weight:600}button:hover{background:var(--soft)}
+:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600;border-bottom:2px solid var(--ink)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:14px;font-weight:600;color:#000}
+.t-High{background:var(--hi);color:#fff}.t-Medium{background:var(--md)}.t-Low{background:var(--lo)}.t-AI-labelled{background:var(--ai);color:#fff}.t-Spot{background:#ddd}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}}
+</style></head><body>
+
+<style>
+header.band{border-bottom:2px solid var(--ink)}
+.lede{font-size:clamp(18px,2vw,21px);max-width:62ch;margin:14px 0 0}
+nav.links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-weight:600}nav.links a{color:var(--ink)}
+.asof{font-size:15px;margin-top:10px}
+</style>
+<header class="band"><div class="wrap">
+<h1>AI Exposure Screen: find the AI risk hiding in your "safe" stocks</h1>
+<p class="lede">For portfolio managers and risk teams. Paste your holdings. The screen scores each stock on how much it moves with AI chip stocks, flags utilities and industrials that trade like AI, and shows how those positions did on every AI sell-off since 2024.</p>
+<nav class="links"><a href="#check">Check a portfolio</a><a href="#rank">S&amp;P 500 ranking</a><a href="#proof">Does the score work?</a><a href="#method">How it works</a></nav>
+<p class="asof" id="asof">Scores as of the latest data.</p>
+</div></header>
+
+<style>
+#check .grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:18px}
+@media(max-width:860px){#check .grid{grid-template-columns:minmax(0,1fr)}}
+textarea{width:100%;height:230px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:16px;line-height:1.5}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hint{font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpi{border:2px solid var(--ink);border-radius:8px;padding:14px}
+.kpi .big{font-size:clamp(34px,4.4vw,48px);font-weight:700}.kpi.main{background:var(--hi);color:#fff;border-color:var(--hi)}
+.kpi p{margin:4px 0 0;font-size:15px}
+.act{margin:16px 0 0;padding:14px 16px;background:var(--soft);border-left:6px solid var(--hi);font-size:17px}
+#pfig{min-height:360px;margin-top:18px}
+.warn{color:var(--hi);font-weight:600}
+</style>
+<section class="band" id="check"><div class="wrap">
+<h2>Check a portfolio</h2>
+<div class="grid">
+<div>
+<label for="hold"><b>Holdings</b>: one per line, ticker then weight. Weights can be % or dollars; leave them out for equal weight.</label>
+<textarea id="hold" spellcheck="false"></textarea>
+<div class="btns"><button id="run">Run screen</button><button data-s="20">Sample: S&amp;P industrials</button><button data-s="55">Sample: S&amp;P utilities</button></div>
+<p class="hint">Samples are equal-weighted S&amp;P 500 members of each sector. Covers all S&amp;P 500 stocks plus two spot checks (STRL, TLN).</p>
+<p class="hint warn" id="miss"></p>
+</div>
+<div>
+<div class="kpis">
+<div class="kpi main"><div class="big" id="k1">0%</div><p>of the portfolio is in High AI exposure stocks (top 10% outside tech)</p></div>
+<div class="kpi"><div class="big" id="k2">0</div><p>positions flagged High</p></div>
+<div class="kpi"><div class="big" id="k3">0%</div><p>in stocks already labelled AI (tech, cloud, AI index)</p></div>
+</div>
+<p class="act" id="act"></p>
+<h3 style="margin-top:22px">How these positions moved: average daily return</h3>
+<div class="fig" id="pfig"><svg id="psvg" role="img" aria-label="Average return of the portfolio's groups on AI sell-off days and ordinary sell-offs"></svg></div>
+</div>
+</div>
+<h3 style="margin-top:26px">Holdings, highest AI exposure first</h3>
+<div class="scroll"><table id="ptab"></table></div>
+<p class="hint">Returns are actual daily stock returns on those days, using today's scores to group the holdings. The test in "Does the score work?" uses only scores known before each day.</p>
+</div></section>
+
+<style>
+#rank{background:var(--soft)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.filters input{min-height:44px;padding:0 12px;width:min(320px,100%)}.filters select{min-height:44px;padding:0 10px}
+#rtab-wrap{max-height:640px;overflow:auto;background:var(--bg);border:1px solid var(--line)}
+#rtab th{position:sticky;top:0;background:var(--bg)}
+</style>
+<section class="band" id="rank"><div class="wrap">
+<h2>S&amp;P 500 ranking</h2>
+<p>Every stock's AI exposure score. Among stocks not labelled AI: High is the top 10% by score, Medium the rest of the top third, Low the bottom two thirds. The test below shows why the top 10% stands apart.</p>
+<div class="filters"><input id="q" placeholder="Search ticker or company" aria-label="Search"><select id="ft" aria-label="Group"><option value="">All groups</option><option>High</option><option>Medium</option><option>Low</option><option>AI-labelled</option></select><select id="fs" aria-label="Industry"><option value="">All industries</option></select></div>
+<div id="rtab-wrap"><table id="rtab"></table></div>
+<p class="hint" id="rcount"></p>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:18px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.claim{font-size:clamp(20px,2.4vw,26px);font-family:"Space Grotesk",sans-serif;font-weight:700;margin:0 0 8px}
+#tfig,#bfig,#sfig{min-height:360px}
+.daysel{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.daysel select{min-height:44px;padding:0 10px;max-width:100%}
+</style>
+<section class="band" id="proof"><div class="wrap">
+<h2>Does the score work?</h2>
+<h3>Step 1: the AI sell-off days</h3>
+<p>We did not pick events by hand. An AI sell-off day is any day since 2024 when the AI chip basket fell at least 3.5% more than the market would explain. That rule gives 32 days. Click a bar to see that day below.</p>
+<div class="fig" id="tfig"><svg id="tsvg" role="img" aria-label="Timeline of AI sell-off days"></svg></div>
+<div class="two">
+<div>
+<h3>Step 2: rank every stock, then compare</h3>
+<p class="claim" id="claim"></p>
+<div class="fig" id="bfig"><svg id="bsvg" role="img" aria-label="Average return by AI exposure group"></svg></div>
+<p class="hint" id="bnote"></p>
+</div>
+<div>
+<h3>Step 3: one day, every stock</h3>
+<div class="daysel"><label for="day"><b>Day</b></label><select id="day"></select></div>
+<div class="fig" id="sfig"><svg id="ssvg" role="img" aria-label="Score versus return on the chosen day"></svg></div>
+<p class="hint" id="snote"></p>
+</div>
+</div>
+</div></section>
+
+<style>
+#method{border-top:2px solid var(--ink)}
+#method ol{padding-left:1.3em;max-width:75ch}#method li{margin-bottom:10px}
+</style>
+<section class="band" id="method"><div class="wrap">
+<h2>How it works</h2>
+<ol>
+<li><b>Score.</b> For each stock, a regression over the past 250 trading days of its daily return on the S&amp;P 500 and on an equal-weight basket of six AI chip stocks (NVDA, AVGO, AMD, MU, ANET, MRVL). The coefficient on the basket is the AI exposure score: how much the stock moves with AI after removing the market.</li>
+<li><b>AI-labelled</b> means a rule, not our judgment: the GICS Information Technology sector, US members of the Nasdaq CTA Artificial Intelligence Index (NQINTEL), plus Amazon, Alphabet, Meta, Microsoft and Oracle. Everything else is ranked by score into ten equal groups for the test.</li>
+<li><b>Test.</b> On each AI sell-off day we use only scores estimated before that day, then compare the groups. The same comparison on ordinary sell-offs (market down 1.5% or more, no unusual AI move) is the control.</li>
+<li><b>Risk-adjusted check.</b> A regression on every AI sell-off day that controls for market beta, Nasdaq beta, size, momentum, volatility and industry gives the same answer (t about -7; full detail in the memo).</li>
+<li><b>Spot checks.</b> Sterling Infrastructure and Talen Energy are not in the S&amp;P 500, so they are not in any test numbers. We scored them because their customers are data centers; both score High, which matches their business.</li>
+</ol>
+<p class="hint">Simon Business School FIN 465, Group 4. Data: Compustat daily prices through <span id="asof2"></span>. A research tool, not investment advice.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=x=>x==null||isNaN(x)?'–':(x>0?'+':'')+x.toFixed(1)+'%';
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let D,BY={},AIi=[],PLi=[],LATEST;
+const mean=a=>{a=a.filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
+const wmean=(rows,i)=>{let s=0,w=0;for(const[x,wt]of rows){const v=x.r[i];if(v!=null){s+=v*wt;w+=wt}}return w?s/w:null};
+const tierLbl=t=>t==='Spot check'?'Spot':t;
+const pill=t=>`<span class="pill t-${tierLbl(t)}">${esc(t)}</span>`;
+
+/* generic grouped bar chart, with zero line and axis titles */
+function bars(svg,{cats,series,ylab,xlab}){
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const narrow=W<520;
+    const m={l:62,r:12,t:narrow?62:40,b:58},iw=W-m.l-m.r,ih=H-m.t-m.b;
+    const all=series.flatMap(s=>s.vals).filter(v=>v!=null);let lo=Math.min(0,...all),hi=Math.max(0,...all);const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;
+    const y=v=>m.t+ih*(hi-v)/(hi-lo);const step=niceStep(hi-lo);let o='';
+    for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}"/><text x="${m.l-8}" y="${y(v)+5}" text-anchor="end" font-size="14" fill="currentColor">${(+v.toFixed(1))}%</text>`}
+    o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-width="2"/>`;
+    const gw=iw/cats.length,bw=Math.min(64,(gw*.78)/series.length);
+    cats.forEach((c,ci)=>{const x0=m.l+gw*ci+(gw-bw*series.length)/2;
+      series.forEach((s,si)=>{const v=s.vals[ci];if(v==null)return;const x=x0+si*bw,yy=y(Math.max(v,0)),h=Math.abs(y(v)-y(0));
+        o+=`<rect x="${x+1}" y="${yy}" width="${bw-2}" height="${Math.max(h,1)}" rx="3" fill="${s.color}"><title>${esc(s.name)}: ${f1(v)}</title></rect>`;
+        o+=`<text x="${x+bw/2}" y="${v<0?y(v)+18:y(v)-6}" text-anchor="middle" font-size="${narrow?12:14}" font-weight="600" fill="currentColor">${f1(v)}</text>`});
+      o+=`<text x="${m.l+gw*ci+gw/2}" y="${H-m.b+24}" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">${esc(c)}</text>`});
+    o+=`<text x="${m.l+iw/2}" y="${H-8}" text-anchor="middle" font-size="14" fill="currentColor">${esc(xlab)}</text>`;
+    o+=`<text transform="translate(16 ${m.t+ih/2}) rotate(-90)" text-anchor="middle" font-size="14" fill="currentColor">${esc(ylab)}</text>`;
+    let lx=m.l,ly=16;series.forEach(s=>{const w=s.name.length*7.6+34;if(lx+w>W){lx=m.l;ly+=22}o+=`<rect x="${lx}" y="${ly-11}" width="14" height="14" rx="3" fill="${s.color}"/><text x="${lx+20}" y="${ly+1}" font-size="14" fill="currentColor">${esc(s.name)}</text>`;lx+=w});
+    svg.innerHTML=o};
+  draw();svg._ro?.disconnect();svg._ro=new ResizeObserver(draw);svg._ro.observe(svg);
+}
+function niceStep(r){const raw=r/5,p=10**Math.floor(Math.log10(raw)),n=raw/p;return (n<1.5?1:n<3?2:n<7?5:10)*p}
+
+/* ---------- portfolio ---------- */
+function parse(txt){const rows=[],miss=[];
+  for(const line of txt.split(/\n/)){const p=line.trim().split(/[\s,;\t]+/).filter(Boolean);if(!p.length)continue;
+    const t=p[0].toUpperCase().replace('.','-').replace(/[^A-Z\-]/g,'');let w=p[1]!=null?parseFloat(p[1].replace(/[$%,]/g,'')):1;if(!(w>0))w=1;
+    const s=BY[t]||BY[t.replace('-','')];if(s)rows.push([s,w]);else miss.push(t)}
+  const tot=rows.reduce((a,r)=>a+r[1],0);rows.forEach(r=>r[1]=r[1]/tot);return{rows,miss}}
+function run(){const{rows,miss}=parse($('hold').value);
+  $('miss').textContent=miss.length?`Not found (left out): ${miss.join(', ')}`:'';
+  const hi=rows.filter(r=>r[0].tier==='High'||r[0].tier==='Spot check'),ai=rows.filter(r=>r[0].tier==='AI-labelled'),rest=rows.filter(r=>!hi.includes(r)&&!ai.includes(r));
+  const W=a=>a.reduce((s,r)=>s+r[1],0)*100;
+  $('k1').textContent=W(hi).toFixed(0)+'%';$('k2').textContent=hi.length;$('k3').textContent=W(ai).toFixed(0)+'%';
+  const avg=(g,idx)=>g.length?mean(idx.map(i=>wmean(g,i))):null;
+  const groups=[['High AI exposure holdings',hi,css('--hi')],['AI-labelled holdings',ai,css('--ai')],['Rest of portfolio',rest,css('--lo')]].filter(g=>g[1].length);
+  const series=groups.map(([n,g,c])=>({name:n,color:c,vals:[avg(g,AIi),avg(g,PLi)]}));
+  series.push({name:'S&P 500',color:css('--mk'),vals:[mean(AIi.map(i=>D.events[i].spx)),mean(PLi.map(i=>D.events[i].spx))]});
+  bars($('psvg'),{cats:[`${AIi.length} AI sell-off days`,`${PLi.length} ordinary sell-offs`],series,ylab:'Average daily return (%)',xlab:'Type of market sell-off day, 2024 to 2026'});
+  const L=LATEST,hl=wmean(hi,L),rl=wmean(rest,L);
+  $('act').innerHTML=hi.length?`<b>What to do now:</b> ${hi.length} position${hi.length>1?'s':''} (${W(hi).toFixed(0)}% of the portfolio) trade like AI stocks even though they are not labelled AI. On the latest AI sell-off (${esc(D.events[L].d)}) they returned ${f1(hl)} vs ${f1(rl)} for the rest of the portfolio. Count them as part of your AI bet when you size it, and trim or hedge if you do not want that bet.`
+    :`<b>Result:</b> no holdings outside tech are in the High AI exposure group. AI risk in this portfolio, if any, sits in stocks already labelled AI.`;
+  const sorted=[...rows].sort((a,b)=>b[0].ai-a[0].ai);
+  $('ptab').innerHTML=`<thead><tr><th>Ticker</th><th>Company</th><th>Industry</th><th class="n">Weight</th><th class="n">AI score</th><th>Group</th><th class="n">Latest AI sell-off</th><th class="n">Avg, AI sell-offs</th><th class="n">Avg, ordinary sell-offs</th></tr></thead><tbody>`+
+    sorted.map(([s,w])=>`<tr><td><b>${esc(s.t)}</b></td><td>${esc(s.n)}</td><td>${esc(s.g)}</td><td class="n">${(w*100).toFixed(1)}%</td><td class="n">${s.ai.toFixed(2)}</td><td>${pill(s.tier)}</td><td class="n">${f1(s.r[L])}</td><td class="n">${f1(mean(AIi.map(i=>s.r[i])))}</td><td class="n">${f1(mean(PLi.map(i=>s.r[i])))}</td></tr>`).join('')+'</tbody>';
+  try{localStorage.setItem('aiscreen-hold',$('hold').value)}catch(e){}
+}
+function sample(sec){$('hold').value=D.stocks.filter(s=>s.s===sec).map(s=>s.t+' 1').join('\n');run()}
+
+/* ---------- ranking ---------- */
+function rank(){const q=$('q').value.trim().toLowerCase(),ft=$('ft').value,fs=$('fs').value;
+  const list=D.stocks.filter(s=>(!ft||s.tier===ft)&&(!fs||s.g===fs)&&(!q||s.t.toLowerCase().includes(q)||s.n.toLowerCase().includes(q))).sort((a,b)=>b.ai-a.ai);
+  $('rtab').innerHTML=`<thead><tr><th class="n">Rank</th><th>Ticker</th><th>Company</th><th>Industry</th><th class="n">AI score</th><th>Group</th><th class="n">Latest AI sell-off</th></tr></thead><tbody>`+
+   list.map(s=>`<tr><td class="n">${s.rk}</td><td><b>${esc(s.t)}</b></td><td>${esc(s.n)}</td><td>${esc(s.g)}</td><td class="n">${s.ai.toFixed(2)}</td><td>${pill(s.tier)}</td><td class="n">${f1(s.r[LATEST])}</td></tr>`).join('')+'</tbody>';
+  $('rcount').textContent=`${list.length} stocks shown. Cutoffs among stocks not labelled AI: Medium from ${D.q1.toFixed(2)}, High (top 10%) from ${D.q2.toFixed(2)}.`}
+
+/* ---------- proof ---------- */
+const SHORT={'2025-01-27':['DeepSeek',0],'2026-06-05':['Jun 5',0],'2026-10-30':['Microsoft capex',0],'2026-11-05':['Nov 5',0],'2026-11-20':['Nov 20, latest',38]};
+function timeline(){const svg=$('tsvg'),ev=AIi.map(i=>D.events[i]);
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m={l:62,r:12,t:28,b:62},iw=W-m.l-m.r,ih=H-m.t-m.b;
+    const lo=Math.min(...ev.map(e=>e.bask))*1.1,y=v=>m.t+ih*(0-v)/(0-lo),bw=iw/ev.length;let o='';
+    for(let v=0;v>=lo;v-=4)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}"/><text x="${m.l-8}" y="${y(v)+5}" text-anchor="end" font-size="14" fill="currentColor">${v}%</text>`;
+    let yr='';ev.forEach((e,k)=>{const x=m.l+k*bw,sel=D.events.indexOf(e)===+$('day').value;
+      o+=`<rect data-i="${D.events.indexOf(e)}" x="${x+1}" y="${y(0)}" width="${Math.max(bw-2,2)}" height="${y(e.bask)-y(0)}" rx="2" fill="${sel?css('--hi'):'currentColor'}" style="cursor:pointer"><title>${esc(e.d)}${e.lbl?': '+esc(e.lbl):''}. AI basket ${f1(e.bask)}, S&P 500 ${f1(e.spx)}</title></rect>`;
+      if(e.d.slice(0,4)!==yr){yr=e.d.slice(0,4);o+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b+6}" stroke="currentColor" stroke-dasharray="3 3"/><text x="${x+4}" y="${H-m.b+22}" font-size="14" font-weight="600" fill="currentColor">${yr}</text>`}
+      const sh=SHORT[e.d];if(sh&&W>560){const last=k===ev.length-1;o+=`<text x="${last?x+bw:x+bw/2}" y="${y(e.bask)+17+sh[1]}" text-anchor="${last?'end':'middle'}" font-size="13" font-weight="600" fill="currentColor">${esc(sh[0])}</text>`}});
+    o+=`<text x="${m.l+iw/2}" y="${H-10}" text-anchor="middle" font-size="14" fill="currentColor">AI sell-off day, in date order (32 days, Jan 2024 to ${esc(D.asof)})</text>`;
+    o+=`<text transform="translate(16 ${m.t+ih/2}) rotate(-90)" text-anchor="middle" font-size="14" fill="currentColor">AI chip basket return that day (%)</text>`;
+    svg.innerHTML=o};
+  svg.onclick=e=>{const i=e.target.dataset?.i;if(i!=null){$('day').value=i;scatter();draw()}};
+  draw();svg._ro?.disconnect();svg._ro=new ResizeObserver(draw);svg._ro.observe(svg);svg._draw=draw}
+function proofBars(){const P=D.proof,k=K=>P.filter(p=>p.kind===K),m=(K,j)=>mean(k(K).map(p=>p.dec[j]));
+  const wins=k('AI').filter(p=>p.dec[9]<p.dec[0]).length;
+  $('claim').textContent=`The higher the score, the worse the stock did on AI sell-off days. The top 10% did worse than the bottom 10% on ${wins} of ${k('AI').length} days.`;
+  const cats=[...Array(10)].map((_,j)=>j===0?'Bottom 10%':j===9?'Top 10%':String(j+1));
+  barsWide($('bsvg'),cats,[{name:`AI sell-off days (${k('AI').length})`,color:css('--hi'),vals:cats.map((_,j)=>m('AI',j))},{name:`Ordinary sell-offs, control (${k('Placebo').length})`,color:css('--mk'),vals:cats.map((_,j)=>m('Placebo',j))}]);
+  $('bnote').textContent=`On AI sell-off days returns fall steadily from ${f1(m('AI',0))} (bottom 10%) to ${f1(m('AI',9))} (top 10%). On ordinary sell-offs the slope is much smaller (${f1(m('Placebo',0))} to ${f1(m('Placebo',9))}), and it disappears once market beta is removed. The score picks up AI risk, not general riskiness.`}
+function barsWide(svg,cats,series){const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const narrow=W<520;
+    const m={l:62,r:12,t:narrow?60:40,b:58},iw=W-m.l-m.r,ih=H-m.t-m.b;const all=series.flatMap(s=>s.vals);let lo=Math.min(0,...all)-.4,hi=Math.max(0,...all)+.4;
+    const y=v=>m.t+ih*(hi-v)/(hi-lo);let o='';for(let v=Math.ceil(lo);v<=hi;v+=1)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}"/><text x="${m.l-8}" y="${y(v)+5}" text-anchor="end" font-size="14" fill="currentColor">${v}%</text>`;
+    o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-width="2"/>`;
+    const gw=iw/cats.length,bw=gw*.8/series.length;
+    cats.forEach((c,ci)=>{series.forEach((s,si)=>{const v=s.vals[ci],x=m.l+gw*ci+gw*.1+si*bw;o+=`<rect x="${x+.5}" y="${y(Math.max(v,0))}" width="${bw-1}" height="${Math.max(Math.abs(y(v)-y(0)),1)}" rx="2" fill="${s.color}"><title>${esc(c)} group, ${esc(s.name)}: ${f1(v)}</title></rect>`});
+      const show=!narrow||ci===0||ci===9;if(show)o+=`<text x="${m.l+gw*ci+gw/2}" y="${H-m.b+20}" text-anchor="${narrow?(ci?'end':'start'):'middle'}" font-size="${ci===0||ci===9?13:14}" font-weight="${ci===9?700:400}" fill="currentColor">${esc(narrow&&ci===0?'Bottom 10%':c)}</text>`});
+    o+=`<text x="${m.l+iw/2}" y="${H-10}" text-anchor="middle" font-size="14" fill="currentColor">Ten equal groups of S&P 500 stocks not labelled AI, low to high AI score</text>`;
+    o+=`<text transform="translate(16 ${m.t+ih/2}) rotate(-90)" text-anchor="middle" font-size="14" fill="currentColor">Average return that day (%)</text>`;
+    let lx=m.l,ly=16;series.forEach(s=>{const w=s.name.length*7.4+34;if(lx+w>W){lx=m.l;ly+=22}o+=`<rect x="${lx}" y="${ly-11}" width="14" height="14" rx="3" fill="${s.color}"/><text x="${lx+20}" y="${ly+1}" font-size="14" fill="currentColor">${esc(s.name)}</text>`;lx+=w});
+    svg.innerHTML=o};draw();svg._ro?.disconnect();svg._ro=new ResizeObserver(draw);svg._ro.observe(svg)}
+function scatter(){const svg=$('ssvg'),i=+$('day').value,ev=D.events[i],e=ev.e;
+  const pts=D.stocks.filter(s=>s.tier!=='AI-labelled'&&s.tier!=='Spot check'&&s.h[e]!=null&&s.r[i]!=null).map(s=>({s,x:s.h[e],y:s.r[i]}));
+  const xs=pts.map(p=>p.x).sort((a,b)=>a-b),c1=xs[Math.floor(xs.length*2/3)],c2=xs[Math.floor(xs.length*.9)];
+  const col=x=>x<c1?css('--lo'):x<c2?css('--md'):css('--hi');
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m={l:62,r:14,t:16,b:58},iw=W-m.l-m.r,ih=H-m.t-m.b;
+    const q=(a,p)=>a[Math.floor(p*(a.length-1))];const ys=pts.map(p=>p.y).sort((a,b)=>a-b);
+    const xr=xs[xs.length-1]-xs[0],yr=ys[ys.length-1]-ys[0],x0=xs[0]-xr*.02,x1=xs[xs.length-1]+xr*.02,y0=Math.min(ys[0],-1)-yr*.03,y1=Math.max(ys[ys.length-1],1)+yr*.03;
+    const X=v=>m.l+iw*(Math.min(Math.max(v,x0),x1)-x0)/(x1-x0),Y=v=>m.t+ih*(y1-Math.min(Math.max(v,y0),y1))/(y1-y0);let o='';
+    const st=niceStep(y1-y0);for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/><text x="${m.l-8}" y="${Y(v)+5}" text-anchor="end" font-size="14" fill="currentColor">${+v.toFixed(1)}%</text>`;
+    const sx=niceStep(x1-x0);for(let v=Math.ceil(x0/sx)*sx;v<=x1;v+=sx)o+=`<text x="${X(v)}" y="${H-m.b+20}" text-anchor="middle" font-size="14" fill="currentColor">${+v.toFixed(2)}</text>`;
+    o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" stroke-width="1.5"/>`;
+    pts.forEach(p=>o+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${col(p.x)}" stroke="${css('--bg')}" stroke-width="1"><title>${esc(p.s.t)} ${esc(p.s.n)}: score ${p.x.toFixed(2)}, return ${f1(p.y)}</title></circle>`);
+    o+=`<text x="${m.l+iw/2}" y="${H-10}" text-anchor="middle" font-size="14" fill="currentColor">AI exposure score, estimated before this day</text>`;
+    o+=`<text transform="translate(16 ${m.t+ih/2}) rotate(-90)" text-anchor="middle" font-size="14" fill="currentColor">Stock return that day (%)</text>`;
+    svg.innerHTML=o};
+  draw();svg._ro?.disconnect();svg._ro=new ResizeObserver(draw);svg._ro.observe(svg);
+  const grp=lo=>mean(pts.filter(p=>lo(p.x)).map(p=>p.y));
+  $('snote').textContent=`${ev.d}${ev.lbl?' ('+ev.lbl.replace('Latest: ','')+')':''}: AI chip basket ${f1(ev.bask)}, S&P 500 ${f1(ev.spx)}. Average return: top 10% by score ${f1(grp(x=>x>=c2))}, bottom two thirds ${f1(grp(x=>x<c1))}. Dark orange dots are the top 10%. Each dot is one S&P 500 stock not labelled AI (${pts.length} stocks).`;
+  $('tsvg')._draw?.()}
+
+/* ---------- load ---------- */
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;
+  D.stocks.forEach(s=>BY[s.t]=s);
+  D.events.forEach((e,i)=>(e.k==='AI'?AIi:PLi).push(i));LATEST=AIi[AIi.length-1];
+  [...D.stocks].sort((a,b)=>b.ai-a.ai).forEach((s,k)=>s.rk=k+1);
+  $('asof').textContent=`Scores as of ${D.asof}, from the 250 trading days before. Latest AI sell-off in the data: ${D.events[LATEST].d}.`;$('asof2').textContent=D.asof;
+  [...new Set(D.stocks.map(s=>s.g))].sort().forEach(g=>{const o=document.createElement('option');o.textContent=g;$('fs').appendChild(o)});
+  $('day').innerHTML=D.events.map((e,i)=>`<option value="${i}">${e.k==='AI'?'AI sell-off':'Ordinary sell-off'}: ${esc(e.d)}${e.lbl?' – '+esc(e.lbl.replace('Latest: ','')):''}</option>`).join('');
+  $('day').value=D.events.findIndex(e=>e.d==='2025-01-27');
+  let saved=null;try{saved=localStorage.getItem('aiscreen-hold')}catch(e){}
+  if(saved){$('hold').value=saved;run()}else sample(20);
+  rank();timeline();proofBars();scatter();
+}).catch(()=>{$('asof').textContent='Could not load the data file.'});
+$('run').onclick=run;document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sample(+b.dataset.s));
+$('q').oninput=rank;$('ft').onchange=rank;$('fs').onchange=rank;$('day').onchange=scatter;
+}
+</script>
+</body></html>
