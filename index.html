@@ -243,7 +243,7 @@ function barsWide(svg,cats,series){const draw=()=>{const W=svg.clientWidth,H=svg
     let lx=m.l,ly=16;series.forEach(s=>{const w=s.name.length*7.4+34;if(lx+w>W){lx=m.l;ly+=22}o+=`<rect x="${lx}" y="${ly-11}" width="14" height="14" rx="3" fill="${s.color}"/><text x="${lx+20}" y="${ly+1}" font-size="14" fill="currentColor">${esc(s.name)}</text>`;lx+=w});
     svg.innerHTML=o};draw();svg._ro?.disconnect();svg._ro=new ResizeObserver(draw);svg._ro.observe(svg)}
 function scatter(){const svg=$('ssvg'),i=+$('day').value,ev=D.events[i],e=ev.e;
-  const pts=D.stocks.filter(s=>s.tier!=='AI-labelled'&&s.tier!=='Spot check'&&s.h[e]!=null&&s.r[i]!=null).map(s=>({s,x:s.h[e],y:s.r[i]}));
+  const pts=D.stocks.filter(s=>s.tier!=='AI-labelled'&&!s.spot&&s.t!=='STRL'&&s.t!=='TLN'&&s.h[e]!=null&&s.r[i]!=null).map(s=>({s,x:s.h[e],y:s.r[i]}));
   const xs=pts.map(p=>p.x).sort((a,b)=>a-b),c1=xs[Math.floor(xs.length*2/3)],c2=xs[Math.floor(xs.length*.9)];
   const col=x=>x<c1?css('--lo'):x<c2?css('--md'):css('--hi');
   const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m={l:62,r:14,t:16,b:58},iw=W-m.l-m.r,ih=H-m.t-m.b;
